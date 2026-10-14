@@ -1,4 +1,10 @@
-# _Hetzner Cloud_ - Private Network <img src="https://avatars.githubusercontent.com/u/30047064?s=200&v=4" alt="Hetzner Logo" align="right" width="128"/> <img src="https://raw.githubusercontent.com/fmjstudios/artwork/refs/heads/main/projects/terraform/icon/color/terraform-icon-color.png" alt="Terraform Logo" align="right" width="128"/>
+<p align="center">
+    <!-- terraform-hetzner-private-network -->
+<img src="https://cdn.simpleicons.org/terraform/844FBA" alt="Terraform Logo" align="center" width="128">
+<img src="https://avatars.githubusercontent.com/u/30047064?s=200&v=4" alt="Hetzner Logo" align="center" width="128">
+    <h1 align="center">Hetzner Cloud</h1>
+    <h2 align="center"><code>private-network</code></h2>
+</p>
 
 [![License](https://img.shields.io/github/license/terraform-hetzner-modules/terraform-hetzner-private-network?label=License)](https://opensource.org/licenses/MIT)
 [![Terraform](https://img.shields.io/badge/Terraform-_>=_1.7-brightgreen?logo=terraform&logoColor=623CE4)][terraform]
@@ -13,19 +19,30 @@ A [Terraform module][module] to create and manage secure private networks within
 
 ## ✨ TL;DR
 
-```shell
+```hcl
 module "hetzner_server_apache" {
-  source = "terraform-hetzner-modules/cloud/private-network"
+  source = "terraform-hetzner-modules/private-network/hetzner"
   ...
 }
 ```
+
+## Compatibility and examples
+
+Requires Terraform >= 1.7 (OpenTofu >= 1.8 tested) and hcloud ~> 1.70.
+See [basic](examples/basic) and [full](examples/full) examples; configure credentials through `HCLOUD_TOKEN`.
+
+Read the [upgrade guide](docs/UPGRADING.md) before moving from v1.
+The generated [schema report](docs/SCHEMA.md) lists provider fields, module
+mappings, and remaining coverage review items.
+Run `terraform init -backend=false`, `terraform validate`, and `terraform test`
+for credential-free validation and tests.
 
 <!-- BEGIN_TF_DOCS -->
 ## Providers
 
 | Name | Version |
-|------|---------|
-| <a name="provider_hcloud"></a> [hcloud](#provider\_hcloud) | ~> 1.49 |
+| ---- | ------- |
+| <a name="provider_hcloud"></a> [hcloud](#provider\_hcloud) | ~> 1.70 |
 
 ## Modules
 
@@ -34,20 +51,20 @@ No modules.
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_delete_protection"></a> [delete\_protection](#input\_delete\_protection) | Whether or not to enable Hetzner's delete protection. By default it is 'false'. | `bool` | `false` | no |
 | <a name="input_expose_routes_to_vswitch"></a> [expose\_routes\_to\_vswitch](#input\_expose\_routes\_to\_vswitch) | Whether or not to expose the routes within the private network to vSwitches on dedicated Hetzner machines. By default this is 'false'. | `bool` | `false` | no |
 | <a name="input_ip_range"></a> [ip\_range](#input\_ip\_range) | The IP range to give to the new network. By default it's 10.0.0.0/8 meaning the entire private network ip range. | `string` | `"10.0.0.0/8"` | no |
 | <a name="input_labels"></a> [labels](#input\_labels) | Labels to attach to the new network. | `map(string)` | `{}` | no |
-| <a name="input_location"></a> [location](#input\_location) | The datacenter location to create the new network in. Can be one of the following: nbg1, fsn1, hel1, ash or hil. Default is 'fsn1'. | `string` | `"fsn1"` | no |
+| <a name="input_location"></a> [location](#input\_location) | Location used to derive the network zone for subnets without an explicit network\_zone. | `string` | `"fsn1"` | no |
 | <a name="input_name"></a> [name](#input\_name) | The name to give to the new private network. Must be unique per Hetzner project. | `string` | n/a | yes |
-| <a name="input_routes"></a> [routes](#input\_routes) | The network routes to create for the new network. By default none are created. | `any` | `{}` | no |
-| <a name="input_subnets"></a> [subnets](#input\_subnets) | The subnets to create for the network. By default none are created. | `any` | `{}` | no |
+| <a name="input_routes"></a> [routes](#input\_routes) | Named routes, including default routes. Hetzner validates network-specific routing constraints. | ```map(object({ destination = string gateway = string }))``` | `{}` | no |
+| <a name="input_subnets"></a> [subnets](#input\_subnets) | Named subnets. An omitted network\_zone is derived from location. vSwitch subnets require vswitch\_id. | ```map(object({ type = optional(string, "cloud") ip_range = string network_zone = optional(string) vswitch_id = optional(number) }))``` | `{}` | no |
 
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_delete_protection"></a> [delete\_protection](#output\_delete\_protection) | Whether or not deletion protection is enabled for the Hetzner Cloud network. |
 | <a name="output_expose_routes_to_vswitch"></a> [expose\_routes\_to\_vswitch](#output\_expose\_routes\_to\_vswitch) | Whether or not the Hetzner Cloud network is set to expose network routes to a Hetzner Robot vSwitch. |
 | <a name="output_id"></a> [id](#output\_id) | The unique ID for the new Hetzner Cloud network. |
@@ -57,10 +74,14 @@ No modules.
 | <a name="output_route_destinations"></a> [route\_destinations](#output\_route\_destinations) | The destinations for the network routes within the new Hetzner Cloud network. |
 | <a name="output_route_gateways"></a> [route\_gateways](#output\_route\_gateways) | The gateways for the network routes within the new Hetzner Cloud network. |
 | <a name="output_route_ids"></a> [route\_ids](#output\_route\_ids) | The unique IDs for the network routes within the new Hetzner Cloud network. |
+| <a name="output_routes"></a> [routes](#output\_routes) | Complete route attributes keyed by the caller's route keys. |
+| <a name="output_subnet_gateways"></a> [subnet\_gateways](#output\_subnet\_gateways) | Gateway address of each subnet. |
 | <a name="output_subnet_ids"></a> [subnet\_ids](#output\_subnet\_ids) | The unique ID for the subnet attached to the new Hetzner Cloud network. |
 | <a name="output_subnet_ip_ranges"></a> [subnet\_ip\_ranges](#output\_subnet\_ip\_ranges) | The IP ranges of the subnets attached to the new Hetzner Cloud network. |
+| <a name="output_subnet_network_zones"></a> [subnet\_network\_zones](#output\_subnet\_network\_zones) | Network zone of each subnet. |
 | <a name="output_subnet_types"></a> [subnet\_types](#output\_subnet\_types) | The type of subnets attached to the new Hetzner Cloud network. |
 | <a name="output_subnet_vswitch_ids"></a> [subnet\_vswitch\_ids](#output\_subnet\_vswitch\_ids) | The vSwitch IDs of the subnets attached to the new Hetzner Cloud network. |
+| <a name="output_subnets"></a> [subnets](#output\_subnets) | Complete subnet attributes keyed by the caller's subnet keys. |
 <!-- END_TF_DOCS -->
 
 ### 🔃 Contributing
@@ -70,13 +91,13 @@ formats and versioning tips.
 
 ### 📥 Maintainers
 
-This project is owned and maintained by [FMJ Studios][org] refer to the [`AUTHORS`][authors] or [`CODEOWNERS`][owners]
+This project is owned and maintained by [Terraform Hetzner Modules][org]. Refer to the [`AUTHORS`][authors] or [`CODEOWNERS`][owners]
 for more information. You may also use the linked contact details to reach out directly.
 
 ### ©️ Copyright
 
 - _Assets provided by:_ **[HashiCorp][hashicorp]**
-- _Sources provided by:_ **[FMJ Studios][org]** under the **[MIT License][license]**
+- _Sources provided by:_ **[Terraform Hetzner Modules][org]** under the **[MIT License][license]**
 
 <!-- INTERNAL REFERENCES -->
 
@@ -91,7 +112,7 @@ for more information. You may also use the linked contact details to reach out d
 
 <!-- General links -->
 
-[org]: https://github.com/fmjstudios
+[org]: https://github.com/terraform-hetzner-modules
 [terraform]: https://terraform.io
 [opentofu]: https://opentofu.org/
 [hashicorp]: https://www.hashicorp.com/
@@ -101,6 +122,6 @@ for more information. You may also use the linked contact details to reach out d
 
 <!-- Third-party -->
 
-[module]: https://registry.terraform.io/modules/terraform-hetzner-modules/cloud/private-network/latest
+[module]: https://registry.terraform.io/modules/terraform-hetzner-modules/private-network/hetzner/latest
 [renovate]: https://renovatebot.com/
 [pre-commit]: https://pre-commit.com/

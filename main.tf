@@ -1,6 +1,7 @@
 
 data "hcloud_location" "current_location" {
-  name = var.location
+  count = length(var.subnets) > 0 ? 1 : 0
+  name  = var.location
 }
 
 
@@ -21,7 +22,8 @@ resource "hcloud_network_subnet" "current" {
 
   type         = each.value["type"]
   ip_range     = each.value["ip_range"]
-  network_zone = data.hcloud_location.current_location.network_zone
+  network_zone = each.value.network_zone != null ? each.value.network_zone : data.hcloud_location.current_location[0].network_zone
+  vswitch_id   = each.value.vswitch_id
 }
 
 

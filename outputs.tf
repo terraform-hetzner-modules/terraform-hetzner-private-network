@@ -76,3 +76,20 @@ output "route_gateways" {
   }
   description = "The gateways for the network routes within the new Hetzner Cloud network."
 }
+
+output "subnet_gateways" {
+  value       = { for k, v in hcloud_network_subnet.current : k => v.gateway }
+  description = "Gateway address of each subnet."
+}
+output "subnet_network_zones" {
+  value       = { for k, v in hcloud_network_subnet.current : k => v.network_zone }
+  description = "Network zone of each subnet."
+}
+output "subnets" {
+  value       = hcloud_network_subnet.current
+  description = "Complete subnet attributes keyed by the caller's subnet keys."
+}
+output "routes" {
+  value       = hcloud_network_route.current
+  description = "Complete route attributes keyed by the caller's route keys."
+}

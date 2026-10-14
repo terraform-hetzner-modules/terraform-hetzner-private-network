@@ -7,6 +7,10 @@ variable "ip_range" {
   type        = string
   description = "The IP range to give to the new network. By default it's 10.0.0.0/8 meaning the entire private network ip range."
   default     = "10.0.0.0/8"
+  validation {
+    condition     = can(cidrnetmask(var.ip_range))
+    error_message = "ip_range must be an IPv4 CIDR."
+  }
 }
 
 variable "labels" {
@@ -34,18 +38,40 @@ variable "expose_routes_to_vswitch" {
 
 variable "location" {
   type        = string
-  description = "The datacenter location to create the new network in. Can be one of the following: nbg1, fsn1, hel1, ash or hil. Default is 'fsn1'."
+  description = "Location used to derive the network zone for subnets without an explicit network_zone."
   default     = "fsn1"
 }
 
-variable "subnets" {
-  type        = any
-  description = "The subnets to create for the network. By default none are created."
-  default     = {}
-}
 
-variable "routes" {
-  type        = any
-  description = "The network routes to create for the new network. By default none are created."
+variable "subnets" {
+  type = map(object({
+    type         = optional(string, "cloud")
+    ip_range     = string
+    network_zone = optional(string)
+    vswitch_id   = optional(number)
+  }))
+  description = "Named subnets. An omitted network_zone is derived from location. vSwitch subnets require vswitch_id."
   default     = {}
+  nullable    = false
+  validation {
+    condition     = alltrue([for s in var.subnets : contains(["cloud", "server", "vswitch"], s.type) && ((s.type == "vswitch") == (s.vswitch_id != null))])
+    error_message = "Subnet type must be cloud/server/vswitch; specify vswitch_id exactly when type is vswitch."
+  }
+  validation {
+    condition     = alltrue([for s in var.subnets : can(cidrnetmask(s.ip_range))])
+    error_message = "Subnet ranges must be valid IPv4 CIDRs."
+  }
+}
+variable "routes" {
+  type = map(object({
+    destination = string
+    gateway     = string
+  }))
+  description = "Named routes, including default routes. Hetzner validates network-specific routing constraints."
+  default     = {}
+  nullable    = false
+  validation {
+    condition     = alltrue([for r in var.routes : can(cidrnetmask(r.destination)) && can(cidrnetmask("${r.gateway}/32"))])
+    error_message = "Routes require an IPv4 destination CIDR and an IPv4 gateway address."
+  }
 }
