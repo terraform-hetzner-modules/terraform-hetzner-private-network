@@ -20,9 +20,14 @@ A [Terraform module][module] to create and manage secure private networks within
 ## ✨ TL;DR
 
 ```hcl
-module "hetzner_server_apache" {
+module "network" {
   source = "terraform-hetzner-modules/private-network/hetzner"
-  ...
+
+  name     = "app"
+  ip_range = "10.0.0.0/16"
+  subnets = {
+    app = { ip_range = "10.0.1.0/24", network_zone = "eu-central" }
+  }
 }
 ```
 
