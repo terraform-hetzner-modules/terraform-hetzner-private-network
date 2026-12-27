@@ -1,6 +1,6 @@
 # Upgrade guide
 
-This refresh targets `hetznercloud/hcloud ~> 1.70` and Terraform >= 1.7.
+This module requires `hetznercloud/hcloud ~> 1.70` and Terraform >= 1.7.
 The test matrix covers Terraform 1.7.5/1.16.6 and OpenTofu 1.8.8/1.13.1.
 These are module compatibility tests; older engines are not necessarily in the provider's own supported test matrix.
 
@@ -11,7 +11,7 @@ and run `terraform init -upgrade` (or `tofu init -upgrade`). Review the plan bef
 Child module lock files do not constrain the consuming root configuration.
 
 The minimum engine/provider versions and typed object inputs are intentional compatibility changes.
-Use the next major module release. Unknown object properties may be discarded by Terraform's object
+Release incompatible changes in a new major version. Unknown object properties may be discarded by Terraform's object
 conversion: check property names against the generated input documentation.
 
 Existing resource names and caller-supplied map keys remain stable. Retain those keys when upgrading.
@@ -19,6 +19,8 @@ Changes to resource identity or other immutable properties can still trigger rep
 to the provider; no migration can make those configuration changes intrinsically non-destructive.
 
 ## Checks
+
+CI discovers configurations and test suites from tracked files. Stage new files before checking discovery.
 
 Run `terraform init -backend=false`, `terraform validate`, and `terraform test`
 (or the equivalent `tofu` commands). Initialize and validate the examples and
