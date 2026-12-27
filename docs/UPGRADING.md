@@ -47,12 +47,9 @@ Resource IDs remain provider-managed. Deprecated fields are not reintroduced as 
 ## Network changes
 
 Subnet objects accept `network_zone` and `vswitch_id`. The `location` input remains a fallback for deriving
-zones. Its lookup is enabled by subnet count, so computed zone values remain plannable. It does not pin a network to a datacenter.
+zones.
 `vswitch_id` is required exactly for `type = "vswitch"`. The default subnet type is `cloud`.
 Routes retain support for `0.0.0.0/0`; the API enforces network-specific routing constraints.
-
-Location discovery selects by name through `location`; its alternate numeric `id` selector is not exposed.
-Only the location's network zone is used internally; unrelated location metadata is not exported.
 
 New outputs include subnet gateways, subnet network zones, and complete keyed `subnets`/`routes` objects.
 Pass a subnet ID to the server module's `private_networks` to establish the dependency on subnet creation.
