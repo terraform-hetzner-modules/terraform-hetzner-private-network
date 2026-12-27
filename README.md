@@ -30,6 +30,7 @@ resources; creating a network does not attach existing servers.
 
 Use stable keys in `subnets` and `routes`; these keys identify Terraform resource addresses.
 Subnets can select a `network_zone` explicitly or inherit one derived from `location`.
+Pass a subnet ID to the server module's `private_networks` so the server waits for subnet creation.
 Cloud subnets connect Cloud resources. A `vswitch` subnet requires an existing `vswitch_id`.
 
 `expose_routes_to_vswitch` controls whether network
@@ -96,8 +97,8 @@ before applying them, and coordinate connected resources before deleting a netwo
 
 ## Contributing
 
-See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for local checks and contribution guidelines, and
-[UPGRADING.md](docs/UPGRADING.md) for compatibility and live acceptance checks.
+Read the [upgrade guide](docs/UPGRADING.md) before changing versions.
+See the [contribution guide](docs/CONTRIBUTING.md#development-checks) for development checks and live acceptance.
 The [architecture guide](docs/ARCHITECTURE.md) explains resource ownership and omissions.
 The [generated schema report](docs/SCHEMA.md) lists the provider fields.
 

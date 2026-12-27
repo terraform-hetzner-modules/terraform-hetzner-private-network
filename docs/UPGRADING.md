@@ -1,55 +1,41 @@
-# Upgrade guide
+# Upgrading `terraform-hetzner-private-network`
 
-This module requires `hetznercloud/hcloud ~> 1.70` and Terraform >= 1.7.
-The test matrix covers Terraform 1.7.5/1.16.6 and OpenTofu 1.8.8/1.13.1.
-These are module compatibility tests; older engines are not necessarily in the provider's own supported test matrix.
+This module requires Terraform or OpenTofu `>= 1.7` and `hetznercloud/hcloud ~> 1.70`.
 
-## Before upgrading
+## Before you upgrade
 
-Back up the root configuration's state and commit its dependency lock file. Upgrade the module source
-and run `terraform init -upgrade` (or `tofu init -upgrade`). Review the plan before applying it.
-Child module lock files do not constrain the consuming root configuration.
+1. Back up the state of the root configuration that calls the module.
+2. Commit its `.terraform.lock.hcl`. A child module's lock file does not constrain the root.
+3. Change the module version in the root configuration.
+4. Run `terraform init -upgrade` or `tofu init -upgrade`.
+5. Run `terraform plan` or `tofu plan`. Review the plan and the lock file changes before applying anything.
 
-The minimum engine/provider versions and typed object inputs are intentional compatibility changes.
-Release incompatible changes in a new major version. Unknown object properties may be discarded by Terraform's object
-conversion: check property names against the generated input documentation.
+Check property names against the [documented inputs](../README.md#inputs). Terraform can silently discard
+unknown properties when converting a value to an object.
 
-Existing resource names and caller-supplied map keys remain stable. Retain those keys when upgrading.
-Changes to resource identity or other immutable properties can still trigger replacement according
-to the provider; no migration can make those configuration changes intrinsically non-destructive.
+Keep the network name and the keys in `subnets` and `routes` stable. Check the zones and ranges against the existing network.
 
-## Checks
+The upgrade steps have not been tested in a live Hetzner project.
 
-CI discovers configurations and test suites from tracked files. Stage new files before checking discovery.
+## From v1 to v2
 
-Run `terraform init -backend=false`, `terraform validate`, and `terraform test`
-(or the equivalent `tofu` commands). Initialize and validate the examples and
-test helpers separately. Tests mock cloud resources.
-No cloud credentials are needed and no real infrastructure is created.
+| v1                                    | v2                                                                                     |
+| ------------------------------------- | -------------------------------------------------------------------------------------- |
+| Engine `>= 1.0`                       | `>= 1.7`                                                                               |
+| `hetznercloud/hcloud ~> 1.49`         | `hetznercloud/hcloud ~> 1.70`                                                          |
+| Network and subnet `ip_range` strings | Supply IPv4 CIDRs.                                                                     |
+| Untyped `subnets`                     | Use a map of objects. Set `type` to `cloud` (default), `server` or `vswitch`.          |
+| Zone derived from `location`          | Omit `network_zone` to keep that behavior, or set it per subnet.                       |
+| No vSwitch ID input                   | Set a numeric `vswitch_id` only for `vswitch` subnets, where it is required.           |
+| Untyped `routes`                      | Use a map of objects with an IPv4 CIDR `destination` and an IPv4 address as `gateway`. |
 
-Before a production release, exercise creation, a second no-change plan, updates, and teardown in a
-disposable Hetzner project. Mocks do not verify live API behavior, quotas, or capacity.
+Review any previously ignored `network_zone` or `vswitch_id` values. v2 passes them to the provider.
+A default route to `0.0.0.0/0` is still valid. Hetzner enforces network-specific routing constraints.
 
-## Provider coverage maintenance
+The location lookup changes from `data.hcloud_location.current_location` to
+`data.hcloud_location.current_location[0]` and runs only when subnets exist.
+This reads data and needs no state move. The network, subnets and routes keep their managed addresses.
+With the same keys and settings, stop if the plan deletes or replaces any of them.
 
-Formr generates the [schema report](SCHEMA.md). With the module initialized,
-run `formr schema . -o docs/SCHEMA.md` to regenerate it and
-`formr check . --report docs/SCHEMA.md` to check for drift. Use the same engine
-and provider selections recorded in the report's provenance.
-
-The current default policy checks inventory completeness and unresolved
-analysis. Strict interface coverage and exception annotations are not yet
-implemented, so a passing default check does not approve omitted fields.
-
-Regenerate README inputs/outputs with `terraform-docs -c .github/linters/.terraform-docs.yml .`.
-Resource IDs remain provider-managed. Deprecated fields are not reintroduced as new inputs.
-
-## Network changes
-
-Subnet objects accept `network_zone` and `vswitch_id`. The `location` input remains a fallback for deriving
-zones.
-`vswitch_id` is required exactly for `type = "vswitch"`. The default subnet type is `cloud`.
-Routes retain support for `0.0.0.0/0`; the API enforces network-specific routing constraints.
-
-New outputs include subnet gateways, subnet network zones, and complete keyed `subnets`/`routes` objects.
-Pass a subnet ID to the server module's `private_networks` to establish the dependency on subnet creation.
+Existing outputs remain available. v2 adds `subnet_gateways`, `subnet_network_zones` and the complete
+`subnets` and `routes` objects keyed by the original map keys.
